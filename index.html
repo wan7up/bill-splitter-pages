@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>埋单计算器</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --muted: #9aa4b2;
+      --text: #edf2f7;
+      --accent: #7c9cff;
+      --accent-2: #5eead4;
+      --danger: #fb7185;
+      --border: #2a3140;
+      --input: #0d1016;
+      --shadow: 0 16px 40px rgba(0,0,0,.28);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(124,156,255,.18), transparent 30%),
+        radial-gradient(circle at top left, rgba(94,234,212,.08), transparent 28%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: rgba(23,26,33,.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+      backdrop-filter: blur(8px);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      line-height: 1.2;
+    }
+
+    .sub {
+      margin: 0 0 24px;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 18px;
+    }
+
+    .section {
+      background: rgba(255,255,255,.02);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .section h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      color: #dbe5f0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .input, .number-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    .input:focus, .number-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(124,156,255,.15);
+    }
+
+    .estimate-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #1d2330;
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform .05s ease, opacity .15s ease, border-color .15s ease;
+    }
+
+    .btn:hover { border-color: #44506a; }
+    .btn:active { transform: translateY(1px); }
+    .btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+    .btn-add { background: #18253d; border-color: #29406c; }
+    .btn-danger { background: rgba(251,113,133,.08); border-color: rgba(251,113,133,.35); color: #ffd5dc; }
+    .btn-copy { background: #17352f; border-color: #25695f; color: #d7fff8; }
+
+    .range-wrap {
+      display: grid;
+      grid-template-columns: 1fr 120px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .p-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .badge {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      background: rgba(255,255,255,.02);
+    }
+
+    .badge:hover { border-color: #44506a; color: var(--text); }
+
+    .result-box {
+      background: #0f141d;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .result-row {
+      display: grid;
+      grid-template-columns: 84px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px dashed rgba(255,255,255,.08);
+    }
+
+    .result-row:last-child { border-bottom: none; }
+
+    .muted { color: var(--muted); }
+
+    .money {
+      font-variant-numeric: tabular-nums;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+
+    .meta {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .formula, .output {
+      background: #0b0f15;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #d9e2ec;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .warn {
+      color: #ffd79d;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 14px; }
+      .grid { grid-template-columns: 1fr; }
+      .result-row { grid-template-columns: 64px 1fr; }
+      .meta { grid-column: 1 / -1; text-align: left; }
+      .range-wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>埋单计算器</h1>
+      <p class="sub">
+        离目标金额越远，负责金额越多。<br>
+        惩罚强度由 <strong>P 值</strong> 控制：越接近 1，差距越大；越接近 0，结果越接近平均分。
+      </p>
+
+      <div class="grid">
+        <div class="section">
+          <h2>输入</h2>
+
+          <div class="field">
+            <label for="target">埋单金额</label>
+            <input id="target" class="input" type="number" inputmode="decimal" step="0.01" value="" />
+          </div>
+
+          <div class="field">
+            <label>估计数</label>
+            <div id="estimateList"></div>
+            <div class="toolbar">
+              <button id="addBtn" class="btn btn-add" type="button">+ 添加估计数</button>
+            </div>
+            <div class="hint">最少 2 个，最多 7 个。</div>
+          </div>
+
+          <div class="field">
+            <label for="pRange">P 值（0 ~ 1）</label>
+            <div class="range-wrap">
+              <input id="pRange" type="range" min="0" max="1" step="0.01" value="1.00" />
+              <input id="pNumber" class="number-input" type="number" min="0" max="1" step="0.01" value="1.00" />
+            </div>
+            <div class="p-badges">
+              <span class="badge" data-p="1">原始惩罚 1.00</span>
+              <span class="badge" data-p="0.75">偏强 0.75</span>
+              <span class="badge" data-p="0.50">平方根感 0.50</span>
+              <span class="badge" data-p="0.33">偏柔 0.33</span>
+              <span class="badge" data-p="0.20">很柔 0.20</span>
+            </div>
+            <div class="hint">权重公式：差值^P。P 越大，惩罚越明显。</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>结果</h2>
+          <div id="results" class="result-box"></div>
+
+          <div class="toolbar">
+            <button id="copyBtn" class="btn btn-copy" type="button">复制结果</button>
+          </div>
+
+          <div id="summary" class="formula"></div>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:18px;">
+        <h2>可复制文本</h2>
+        <div id="output" class="output"></div>
+        <div class="warn">说明：当某个估计数刚好等于目标金额时，它的差值为 0；若 P &gt; 0，则该项权重也会是 0，表示不承担惩罚金额。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const estimateList = document.getElementById('estimateList');
+    const addBtn = document.getElementById('addBtn');
+    const targetInput = document.getElementById('target');
+    const pRange = document.getElementById('pRange');
+    const pNumber = document.getElementById('pNumber');
+    const resultsEl = document.getElementById('results');
+    const summaryEl = document.getElementById('summary');
+    const outputEl = document.getElementById('output');
+    const copyBtn = document.getElementById('copyBtn');
+
+    let estimates = ['', '', ''];
+
+    function clampP(v) {
+      if (!Number.isFinite(v)) return 0.5;
+      return Math.min(1, Math.max(0, v));
+    }
+
+    function round2(n) {
+      return Math.round((n + Number.EPSILON) * 100) / 100;
+    }
+
+    function fmt(n) {
+      return Number(n).toFixed(2);
+    }
+
+    function renderEstimateInputs() {
+      estimateList.innerHTML = '';
+
+      estimates.forEach((value, index) => {
+        const row = document.createElement('div');
+        row.className = 'estimate-row';
+
+        const field = document.createElement('div');
+        field.className = 'field';
+        field.style.marginBottom = '0';
+
+        const label = document.createElement('label');
+        label.textContent = `估${index + 1}`;
+        label.htmlFor = `estimate-${index}`;
+
+        const input = document.createElement('input');
+        input.id = `estimate-${index}`;
+        input.className = 'input';
+        input.type = 'number';
+        input.inputMode = 'decimal';
+        input.step = '0.01';
+        input.value = value;
+        input.addEventListener('input', () => {
+          estimates[index] = Number(input.value);
+          calculate();
+        });
+
+        field.appendChild(label);
+        field.appendChild(input);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-danger';
+        removeBtn.textContent = '删除';
+        removeBtn.disabled = estimates.length <= 2;
+        removeBtn.addEventListener('click', () => {
+          if (estimates.length <= 2) return;
+          estimates.splice(index, 1);
+          renderEstimateInputs();
+          calculate();
+        });
+
+        row.appendChild(field);
+        row.appendChild(removeBtn);
+        estimateList.appendChild(row);
+      });
+
+      addBtn.disabled = estimates.length >= 7;
+    }
+
+    function safeNumber(v) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function calculate() {
+      const target = safeNumber(targetInput.value);
+      const p = clampP(safeNumber(pNumber.value));
+      pRange.value = p.toFixed(2);
+      pNumber.value = p.toFixed(2);
+
+      const items = estimates.map((estimate, index) => {
+        const cleanEstimate = safeNumber(estimate);
+        const diff = Math.abs(cleanEstimate - target);
+        let weight;
+        if (p === 0) {
+          weight = 1;
+        } else {
+          weight = Math.pow(diff, p);
+        }
+        return {
+          name: `估${index + 1}`,
+          estimate: cleanEstimate,
+          diff,
+          weight
+        };
+      });
+
+      const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+      const totalDiff = items.reduce((sum, item) => sum + item.diff, 0);
+
+      let allocations;
+      if (totalWeight === 0) {
+        const avg = items.length ? target / items.length : 0;
+        allocations = items.map(item => ({ ...item, amount: avg, proportion: items.length ? 1 / items.length : 0 }));
+      } else {
+        allocations = items.map(item => ({
+          ...item,
+          proportion: item.weight / totalWeight,
+          amount: target * item.weight / totalWeight
+        }));
+      }
+
+      const rounded = allocations.map(item => ({ ...item, amountRounded: round2(item.amount) }));
+      const roundedSum = rounded.reduce((sum, item) => sum + item.amountRounded, 0);
+      const adjust = round2(target - roundedSum);
+      if (rounded.length > 0 && adjust !== 0) {
+        rounded[rounded.length - 1].amountRounded = round2(rounded[rounded.length - 1].amountRounded + adjust);
+      }
+
+      resultsEl.innerHTML = rounded.map(item => `
+        <div class="result-row">
+          <div><strong>${item.name}</strong></div>
+          <div>
+            <div class="money">${fmt(item.amountRounded)}</div>
+            <div class="muted">估值 ${fmt(item.estimate)}</div>
+          </div>
+          <div class="meta">
+            差值 ${fmt(item.diff)}<br>
+            权重 ${item.weight.toFixed(4)}
+          </div>
+        </div>
+      `).join('');
+
+      summaryEl.textContent =
+`目标金额：${fmt(target)}
+估计数：${items.map(x => fmt(x.estimate)).join(' / ')}
+P 值：${p.toFixed(2)}
+总差值：${fmt(totalDiff)}
+总权重：${totalWeight.toFixed(4)}
+
+规则：
+1. 差值 d = |估值 - 目标金额|
+2. 权重 w = d^P
+3. 分摊金额 = 目标金额 × (个人权重 / 总权重)
+
+说明：
+- P = 1 时：原始差值惩罚
+- P 越小：结果越接近平均分
+- P = 0 时：视作平均分`;
+
+      outputEl.textContent = rounded.map(item =>
+        `${item.name}（估值 ${fmt(item.estimate)}，差值 ${fmt(item.diff)}）→ ${fmt(item.amountRounded)}`
+      ).join('\n') + `\n\n目标金额：${fmt(target)}\nP 值：${p.toFixed(2)}`;
+    }
+
+    addBtn.addEventListener('click', () => {
+      if (estimates.length >= 7) return;
+      estimates.push(0);
+      renderEstimateInputs();
+      calculate();
+    });
+
+    targetInput.addEventListener('input', calculate);
+
+    pRange.addEventListener('input', () => {
+      pNumber.value = Number(pRange.value).toFixed(2);
+      calculate();
+    });
+
+    pNumber.addEventListener('input', () => {
+      const p = clampP(Number(pNumber.value));
+      pRange.value = p.toFixed(2);
+      calculate();
+    });
+
+    document.querySelectorAll('.badge').forEach(el => {
+      el.addEventListener('click', () => {
+        const p = clampP(Number(el.dataset.p));
+        pRange.value = p.toFixed(2);
+        pNumber.value = p.toFixed(2);
+        calculate();
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(outputEl.textContent);
+        copyBtn.textContent = '已复制';
+        setTimeout(() => copyBtn.textContent = '复制结果', 1200);
+      } catch {
+        copyBtn.textContent = '复制失败';
+        setTimeout(() => copyBtn.textContent = '复制结果', 1200);
+      }
+    });
+
+    renderEstimateInputs();
+    calculate();
+  </script>
+</body>
+</html>
